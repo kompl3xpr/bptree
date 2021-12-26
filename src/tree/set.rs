@@ -10,7 +10,7 @@ impl<T> BpTreeSet<T> {
         let inner = BpTreeMap::new();
         Self { inner }
     }
-  
+
     #[inline]
     pub fn len(&self) -> usize {
         self.inner.len()
@@ -54,7 +54,7 @@ impl<T> BpTreeSet<T> {
     pub fn iter(&'_ self) -> Iter<'_, T> {
         let inner = self.inner.iter();
         Iter { inner }
-    } 
+    }
 }
 
 impl<T> From<BpTreeMap<T, ()>> for BpTreeSet<T> {
@@ -101,7 +101,7 @@ impl<'a, T> IntoIterator for &'a BpTreeSet<T> {
 }
 
 pub struct IterOwned<T> {
-    inner: super::IterOwned<T, ()>
+    inner: super::IterOwned<T, ()>,
 }
 
 impl<T> Iterator for IterOwned<T> {
@@ -113,7 +113,7 @@ impl<T> Iterator for IterOwned<T> {
 }
 
 pub struct Iter<'a, T> {
-    inner: super::Iter<'a, T, ()>
+    inner: super::Iter<'a, T, ()>,
 }
 
 impl<'a, T> Iterator for Iter<'a, T> {

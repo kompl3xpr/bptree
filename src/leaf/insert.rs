@@ -46,7 +46,9 @@ impl<K: Ord, V> LeafNode<K, V> {
             other.as_mut().nth_mut().write(0);
             other.as_mut().parent = Some(parent);
             let key = KeyRef::from(other.as_ref().keys().get_unchecked(0));
-            parent.as_mut().insert::<LeafNode<K, V>>(idx, key, other.as_mut().any());
+            parent
+                .as_mut()
+                .insert::<LeafNode<K, V>>(idx, key, other.as_mut().any());
             None
         }
     }

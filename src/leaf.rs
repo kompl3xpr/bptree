@@ -98,7 +98,7 @@ impl<K, V> LeafNode<K, V> {
         ret
     }
 }
-impl<K, V> LeafNode<K, V>  {
+impl<K, V> LeafNode<K, V> {
     #[inline]
     pub unsafe fn insert_unchecked(&mut self, idx: usize, k: K, v: V) {
         use utils::insert_unchecked as ins;

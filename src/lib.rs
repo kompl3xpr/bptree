@@ -12,4 +12,4 @@ mod leaf;
 mod node;
 
 mod tree;
-pub use tree::{ BpTreeMap, BpTreeSet };
+pub use tree::{BpTreeMap, BpTreeSet};

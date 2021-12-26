@@ -150,53 +150,10 @@ impl<K, V> std::ops::Drop for BpTreeMap<K, V> {
     }
 }
 
-
-
 use std::fmt::{Debug, Formatter as Fmt};
 
 impl<K: Debug, V: Debug> Debug for BpTreeMap<K, V> {
     fn fmt(&self, f: &mut Fmt<'_>) -> std::fmt::Result {
         f.debug_map().entries(self.iter()).finish()
-    }
-}
-
-pub(crate) struct StructureFmt<K, V>(pub BpTreeMap<K, V>);
-
-impl<K: Debug, V> Debug for StructureFmt<K, V> {
-    fn fmt(&self, f: &mut Fmt<'_>) -> std::fmt::Result {
-        unsafe fn helper<K: Debug, V>(
-            root: AnyNode<K, V>,
-            current_depth: usize,
-            depth: usize,
-            f: &mut Fmt<'_>,
-        ) -> std::fmt::Result {
-            for _ in 0..(depth - current_depth) {
-                write!(f, "    ")?;
-            }
-            let nth = current_depth.checked_sub(depth);
-
-            if current_depth == 0 {
-                let leaf = root.leaf.as_ref();
-                let nth = nth.unwrap_or(leaf.nth().assume_init());
-                write!(f, "Leaf-{}: {:?}", nth, leaf.keys())?;
-                if let Some(next) = leaf.next() {
-                    write!(f, " (next: &{:?})", next.as_ref().keys())?;
-                }
-                if let Some(_) = leaf.parent() {
-                    write!(f, " (has_parent)")?;
-                }
-                writeln!(f)
-            } else {
-                let int = root.internal.as_ref();
-                let nth = nth.unwrap_or(int.nth().assume_init());
-                writeln!(f, "Internal-{}: {:?}", nth, int.keys())?;
-                for child in int.children() {
-                    helper(*child, current_depth - 1, depth, f)?;
-                }
-                Ok(())
-            }
-        }
-        let tree = &self.0;
-        unsafe { helper(tree.root, tree.depth, tree.depth, f) }
     }
 }

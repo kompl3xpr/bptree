@@ -1,5 +1,5 @@
 use crate::{node::*, BpTreeMap};
-use std::{ptr::NonNull, marker::PhantomData};
+use std::{marker::PhantomData, ptr::NonNull};
 
 impl<K, V> BpTreeMap<K, V> {
     pub fn iter(&self) -> Iter<'_, K, V> {
