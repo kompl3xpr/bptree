@@ -19,12 +19,13 @@ impl<K: Ord, V> LeafNode<K, V> {
         other
     }
 
-    pub fn insert(mut this: NonNull<Self>, k: K, v: V) -> Option<V> {
+    pub fn insert(&mut self, k: K, v: V) -> Option<V> {
         unsafe {
-            let leaf = this.as_mut();
+            let mut pself = NonNull::from(self);
+            let leaf = pself.as_mut();
             let (keys, vals) = leaf.pairs_mut();
             let idx = match keys.binary_search(&k) {
-                Ok(i) => return Some(std::mem::replace(&mut vals[i], v)),
+                Ok(i) => return Some(std::mem::replace(vals.get_unchecked_mut(i), v)),
                 Err(i) => i,
             };
             if leaf.len < CAPACITY {
@@ -32,10 +33,10 @@ impl<K: Ord, V> LeafNode<K, V> {
                 return None;
             }
             let mut other = leaf.insert_and_split(idx, k, v);
-            let (parent, idx) = match leaf.parent {
+            let (mut parent, idx) = match leaf.parent {
                 None => {
                     leaf.nth.write(0);
-                    let parent = InternalNode::new_ptr_with_child(leaf.any());
+                    let parent = InternalNode::new_ptr_with_child(AnyNode { leaf: pself });
                     leaf.parent = Some(parent);
                     (parent, 0)
                 }
@@ -44,8 +45,8 @@ impl<K: Ord, V> LeafNode<K, V> {
 
             other.as_mut().nth_mut().write(0);
             other.as_mut().parent = Some(parent);
-            let key = KeyRef::from(&other.as_ref().keys()[0]);
-            InternalNode::insert::<LeafNode<K, V>>(parent, idx, key, other.as_mut().any());
+            let key = KeyRef::from(other.as_ref().keys().get_unchecked(0));
+            parent.as_mut().insert::<LeafNode<K, V>>(idx, key, other.as_mut().any());
             None
         }
     }

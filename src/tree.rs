@@ -60,7 +60,7 @@ impl<K, V> BpTreeMap<K, V> {
 impl<K: Ord, V> BpTreeMap<K, V> {
     pub fn insert(&mut self, key: K, value: V) -> Option<V> {
         unsafe {
-            let ret = LeafNode::insert(self.get_leaf_ptr(&key), key, value);
+            let ret = self.get_leaf_mut(&key).insert(key, value);
             self.len += 1;
             let root: &dyn TreeNode<_, _> = match self.depth == 0 {
                 true => self.root.leaf.as_ref(),
@@ -150,8 +150,19 @@ impl<K, V> std::ops::Drop for BpTreeMap<K, V> {
     }
 }
 
+
+
 use std::fmt::{Debug, Formatter as Fmt};
-impl<K: Debug, V> Debug for BpTreeMap<K, V> {
+
+impl<K: Debug, V: Debug> Debug for BpTreeMap<K, V> {
+    fn fmt(&self, f: &mut Fmt<'_>) -> std::fmt::Result {
+        f.debug_map().entries(self.iter()).finish()
+    }
+}
+
+pub(crate) struct StructureFmt<K, V>(pub BpTreeMap<K, V>);
+
+impl<K: Debug, V> Debug for StructureFmt<K, V> {
     fn fmt(&self, f: &mut Fmt<'_>) -> std::fmt::Result {
         unsafe fn helper<K: Debug, V>(
             root: AnyNode<K, V>,
@@ -185,6 +196,7 @@ impl<K: Debug, V> Debug for BpTreeMap<K, V> {
                 Ok(())
             }
         }
-        unsafe { helper(self.root, self.depth, self.depth, f) }
+        let tree = &self.0;
+        unsafe { helper(tree.root, tree.depth, tree.depth, f) }
     }
 }

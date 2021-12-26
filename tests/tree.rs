@@ -2,8 +2,8 @@ use bptree::BpTreeMap;
 use rand::prelude::*;
 
 #[test]
-fn general_test() {
-    let n = 500;
+pub fn general_test() {
+    let n = 50000;
     let to_pair = |n| (n, n as f32 / 3.0);
     let mut contents: Vec<_> = (-n..n).map(to_pair).collect();
     contents.shuffle(&mut thread_rng());
@@ -21,7 +21,7 @@ fn general_test() {
 }
 
 #[test]
-fn empty_map() {
+pub fn empty_map() {
     struct NeverUsed;
     impl std::ops::Drop for NeverUsed {
         fn drop(&mut self) {
@@ -33,8 +33,8 @@ fn empty_map() {
 }
 
 #[test]
-fn pop_first() {
-    let n = 100;
+pub fn pop_first() {
+    let n = 50000;
     let to_pair = |n| (n, ());
     let mut contexts: Vec<_> = (0..n).map(to_pair).collect();
     contexts.shuffle(&mut thread_rng());
@@ -46,8 +46,8 @@ fn pop_first() {
 }
 
 #[test]
-fn pop_last() {
-    let n = 100;
+pub fn pop_last() {
+    let n = 50000;
     let to_pair = |n| (n, ());
     let mut contexts: Vec<_> = (0..n).map(to_pair).collect();
     contexts.shuffle(&mut thread_rng());
@@ -56,4 +56,48 @@ fn pop_last() {
         assert_eq!(tree.pop_last_ologn(), Some((i, ())));
     }
     assert!(tree.is_empty());
+}
+
+#[test]
+#[allow(unused)]
+pub fn for_miri() {
+    use std::ptr::NonNull;
+    struct A(Option<NonNull<A>>, usize);
+    impl A {
+        unsafe fn new() -> NonNull<Self> {
+            let boxed = Box::new(Self(None, 0));
+            let mut ret = NonNull::new_unchecked(Box::into_raw(boxed));
+            ret.as_mut().0 = Some(ret);
+            ret
+        }
+
+        unsafe fn add_one(&mut self) {
+            let ptr = self.0;
+            drop(self);
+            ptr.unwrap_unchecked().as_mut().1 += 1;
+        }
+
+        unsafe fn box_add_one(self: &mut Box<Self>) {
+            let ptr = self.0;
+            drop(self);
+            ptr.unwrap_unchecked().as_mut().1 += 1;
+        }
+
+        unsafe fn free(this: NonNull<Self>) {
+            drop(Box::from_raw(this.as_ptr()));
+        }
+    }
+
+    unsafe {
+        let mut foo = A::new();
+        let ptr = foo.as_mut().0;
+        ptr.unwrap_unchecked().as_mut().1 += 1;
+        A::free(foo);
+    }
+
+    unsafe {
+        let mut foo = A::new();
+        foo.as_mut().add_one();
+        A::free(foo);
+    }
 }

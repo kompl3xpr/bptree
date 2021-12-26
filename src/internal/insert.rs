@@ -3,12 +3,13 @@ use std::ptr::NonNull;
 
 impl<K, V> InternalNode<K, V> {
     unsafe fn insert_and_split<T: FromAnyNode<K, V>>(
-        mut pself: NonNull<Self>,
+        &mut self,
         index: usize,
         key: KeyRef<K>,
         child: AnyNode<K, V>,
     ) -> (KeyRef<K>, NonNull<Self>) {
         use std::cmp::Ordering::*;
+        let mut pself = NonNull::from(self);
         let this = pself.as_mut();
         let (take_idx, ins_idx) = match index.cmp(&((CAPACITY + 1) / 2)) {
             Greater => ((CAPACITY + 1) / 2, index - 1),
@@ -36,21 +37,22 @@ impl<K, V> InternalNode<K, V> {
     }
 
     pub fn insert<T: FromAnyNode<K, V>>(
-        mut pself: NonNull<Self>,
+        &mut self,
         idx: usize,
         key: KeyRef<K>,
         child: AnyNode<K, V>,
     ) {
         unsafe {
+            let mut pself = NonNull::from(self);
             let this = pself.as_mut();
             if this.len < CAPACITY {
                 this.insert_unchecked(idx, key, child);
                 this.update_childrens_nth_from_index::<T>(idx);
                 return;
             }
-            let (mid, mut other) = Self::insert_and_split::<T>(pself, idx, key, child);
+            let (mid, mut other) = this.insert_and_split::<T>(idx, key, child);
             let this = pself.as_mut();
-            let (parent, idx) = match this.parent {
+            let (mut parent, idx) = match this.parent {
                 None => {
                     let parent = InternalNode::new_ptr_with_child(this.any());
                     this.parent = Some(parent);
@@ -60,7 +62,9 @@ impl<K, V> InternalNode<K, V> {
                 Some(parent) => (parent, this.nth.assume_init()),
             };
             other.as_mut().parent = Some(parent);
-            Self::insert::<InternalNode<K, V>>(parent, idx, mid, other.as_mut().any());
+            parent
+                .as_mut()
+                .insert::<InternalNode<K, V>>(idx, mid, other.as_mut().any());
         }
     }
 }

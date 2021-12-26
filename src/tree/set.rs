@@ -107,3 +107,11 @@ impl<'a, T> Iterator for Iter<'a, T> {
         self.inner.next().map(|(k, _)| k)
     }
 }
+
+use std::fmt::{Debug, Formatter as Fmt};
+
+impl<T: Debug> Debug for BpTreeSet<T> {
+    fn fmt(&self, f: &mut Fmt<'_>) -> std::fmt::Result {
+        f.debug_list().entries(self.iter()).finish()
+    }
+}

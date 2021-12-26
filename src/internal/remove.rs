@@ -6,7 +6,7 @@ use crate::node::*;
 impl<K, V> InternalNode<K, V> {
     unsafe fn merge_leaves(&mut self, index: usize) {
         let (_, mut right) = self.remove_unchecked(index);
-        let mut left = self.children()[index];
+        let mut left = *self.children().get_unchecked(index);
         let (l, r) = (left.leaf.as_mut(), right.leaf.as_mut());
         // println!("{:?}", (l.len(), r.len()));
         // assert!(l.len() + r.len() <= CAPACITY);
@@ -61,7 +61,7 @@ impl<K, V> InternalNode<K, V> {
                 return Self::remove_internal::<LeafNode<K, V>>(*parent, idx);
             }
             if this.len() == 0 {
-                let mut some = this.children()[0];
+                let mut some = *this.children().get_unchecked(0);
                 *some.leaf.as_mut().parent_mut() = None;
                 drop(Box::from_raw(pself.as_ptr()));
                 return MaybeAnyNode { some };
@@ -110,10 +110,10 @@ impl<K, V> InternalNode<K, V> {
 
     unsafe fn merge_internal<T: FromAnyNode<K, V>>(&mut self, index: usize) {
         let (mid, mut right) = self.remove_unchecked(index);
-        let mut left = self.children()[index];
+        let mut left = *self.children().get_unchecked(index);
         let (l, r) = (left.internal.as_mut(), right.internal.as_mut());
         let from_idx = l.len();
-        l.push_unchecked(mid, r.children()[0]);
+        l.push_unchecked(mid, *r.children().get_unchecked(0));
         let (keys, children) = (r.keys(), r.children());
         for i in 0..r.len() {
             let k = *keys.get_unchecked(i);
@@ -146,7 +146,7 @@ impl<K, V> InternalNode<K, V> {
                 return Self::remove_internal::<InternalNode<K, V>>(*parent, idx);
             }
             if this.len() == 0 {
-                let mut some = this.children()[0];
+                let mut some = *this.children().get_unchecked(0);
                 *some.internal.as_mut().parent_mut() = None;
                 drop(Box::from_raw(pself.as_ptr()));
                 return MaybeAnyNode { some };

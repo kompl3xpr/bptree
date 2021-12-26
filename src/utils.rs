@@ -11,10 +11,6 @@ pub(super) unsafe fn allocate<T>() -> NonNull<T> {
 #[inline]
 pub(super) unsafe fn insert_unchecked<T>(arr: &mut [T], len: usize, idx: usize, elem: T) {
     let p = arr.as_mut_ptr().add(idx);
-    if idx > len {
-        dbg!(idx);
-        dbg!(len);
-    }
     std::ptr::copy(p, p.offset(1), len - idx);
     std::ptr::write(p, elem);
 }

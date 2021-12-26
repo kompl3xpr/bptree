@@ -115,7 +115,6 @@ mod test {
             tree.insert(i, make_val());
         });
 
-        dbg!(&tree);
         let v = tree.into_iter().map(|(k, _)| k).collect::<Vec<_>>();
         assert_eq!(*counter.borrow(), n);
         assert_eq!(v, (0..n).collect::<Vec<_>>());
